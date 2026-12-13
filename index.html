@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>بيت تجريبي — واقع معزز</title>
+<style>
+  body{font-family:Segoe UI,Tahoma,Arial,sans-serif;margin:0;background:#f4f1ea;color:#222}
+  header{padding:12px 16px;background:#1f3a4d;color:#fff}
+  header h1{font-size:18px;margin:0}
+  header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  model-viewer{width:100%;height:60vh;background:#e9e4d8;--poster-color:transparent}
+  .bar{display:flex;gap:8px;padding:10px 16px;flex-wrap:wrap;align-items:center}
+  button,a.btn{font:inherit;padding:10px 14px;border:0;border-radius:8px;background:#1f3a4d;color:#fff;text-decoration:none;cursor:pointer}
+  button.on{background:#b5651d}
+  #arbtn{background:#2e7d32;font-size:16px}
+  .card{margin:10px 16px;padding:12px;background:#fff;border-radius:10px;font-size:14px;line-height:1.7}
+  #qrbox{text-align:center}
+  #qrbox img{width:min(320px,80vw);height:auto;aspect-ratio:1;background:#fff;padding:24px;border-radius:12px;border:2px solid #1f3a4d;image-rendering:pixelated}
+  .bar button{flex:1;min-width:140px;font-size:15px;line-height:1.5}
+  .bar button small{display:block;opacity:.85;font-size:12px}
+  #url code{font-size:15px;word-break:break-all}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 16px}
+  @media print{header,model-viewer,.bar,.quick,#fallback,#info{display:none!important}#qrbox{border:0}}
+  #fallback{display:none}
+  code{direction:ltr;unicode-bidi:embed;background:#eee;padding:1px 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<header><h1>بيت تجريبي (من بلندر — مش شغل عميل)</h1>
+<p>اسحب بصباعك تلف حواليه. زرار «شوفه في مكانك» بيفتح الكاميرا لو الموبايل يدعم.</p></header>
+
+<model-viewer id="mv" src="house_1to50.glb" ios-src="house_1to50.usdz"
+  alt="بيت تجريبي ثلاثي الأبعاد" ar ar-modes="webxr scene-viewer quick-look"
+  ar-scale="auto" camera-controls touch-action="pan-y" shadow-intensity="1"
+  environment-image="neutral" exposure="0.85" auto-rotate>
+  <button slot="ar-button" id="arbtn">📱 شوفه في مكانك (AR)</button>
+</model-viewer>
+
+<div class="bar">
+  <button id="s50" class="on">1:50 — على الطاولة<small>البيت بطول 17 سم</small></button>
+  <button id="s1">1:1 — حجم حقيقي<small>البيت بطول 8.8 متر (محتاج مساحة كبيرة)</small></button>
+</div>
+
+<div class="quick" id="quick">
+  <button id="roofbtn" aria-pressed="false">شيل السقف وشوف جوه</button>
+  <a class="btn" id="iosq" rel="ar" href="house_1to50.usdz"><img alt="" width="1" height="1" style="display:none">🍎 آيفون: Quick Look مباشر</a>
+  <a class="btn" id="svq" href="#">🤖 أندرويد: Scene Viewer (يحتاج HTTPS)</a>
+</div>
+<div id="fallback" class="card">
+  <b>مكتبة model-viewer مش موجودة جنب الصفحة.</b><br>
+  الروابط الأصلية للواقع المعزز شغالة من غير مكتبة:<br>
+  <a class="btn" rel="ar" href="house_1to50.usdz"><img alt="" width="1" height="1" style="display:none">آيفون: Quick Look (1:50)</a>
+  <a class="btn" id="sv" href="#">أندرويد: Scene Viewer (يحتاج HTTPS)</a>
+</div>
+
+
+<div class="card" id="files"><b>ملفات مباشرة (لو زرار AR ما اشتغلش)</b><br>
+  آيفون: افتح ملف USDZ فيفتح Quick Look لوحده.<br>
+  <a class="btn" href="house_1to50.usdz">USDZ — 1:50</a> <a class="btn" href="house_1to1.usdz">USDZ — 1:1</a><br><br>
+  أندرويد/أي عارض 3D: ملف GLB (مفيش AR مباشر من الملف).<br>
+  <a class="btn" href="house_1to50.glb">GLB — 1:50</a> <a class="btn" href="house_1to1.glb">GLB — 1:1</a></div>
+<div class="card" id="info"><b>معلومات</b><br>
+  الأبعاد: عرض 8.9 م × ارتفاع 5.2 م × عمق 7.0 م · 1200 مثلث · 10 خامات · 132 كيلوبايت (فيه إطارات شبابيك وأثاث جوه ومدخنة وسلالم).<br>
+  <span id="status">جاري الفحص…</span></div>
+
+<script type="module" src="vendor/model-viewer.min.js"></script>
+<script>
+const mv=document.getElementById('mv');
+function setScale(k){
+  mv.src=`house_${k}.glb`; mv.setAttribute('ios-src',`house_${k}.usdz`);
+  document.getElementById('s50').classList.toggle('on',k==='1to50');
+  document.getElementById('s1').classList.toggle('on',k==='1to1');
+  mv.setAttribute('ar-scale', k==='1to1'?'fixed':'auto');
+  updateSV(k);
+}
+function updateSV(k){
+  document.getElementById('iosq').href=`house_${k||'1to50'}.usdz`;
+  const abs=new URL(`house_${k||'1to50'}.glb`,location.href).href;
+  const iu=`intent://arvr.google.com/scene-viewer/1.0?file=${abs}&mode=ar_preferred#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
+  document.getElementById('sv').href=iu; document.getElementById('svq').href=iu;
+}
+let roofOff=false, roofColor=null;
+function applyRoof(){
+  const m=mv.model&&mv.model.materials.find(x=>x.name==='Roof'); if(!m) return;
+  if(!roofColor) roofColor=[...m.pbrMetallicRoughness.baseColorFactor];
+  m.setAlphaMode(roofOff?'BLEND':'OPAQUE');
+  m.pbrMetallicRoughness.setBaseColorFactor([roofColor[0],roofColor[1],roofColor[2],roofOff?0:1]);
+  const b=document.getElementById('roofbtn');
+  b.textContent=roofOff?'رجّع السقف':'شيل السقف وشوف جوه'; b.setAttribute('aria-pressed',roofOff);
+}
+document.getElementById('roofbtn').onclick=()=>{roofOff=!roofOff;applyRoof();};
+mv.addEventListener('load',()=>{roofColor=null;applyRoof();});
+document.getElementById('s50').onclick=()=>setScale('1to50');
+document.getElementById('s1').onclick=()=>setScale('1to1');
+updateSV('1to50');
+setTimeout(()=>{
+  const ok=!!customElements.get('model-viewer');
+  const st=document.getElementById('status');
+  if(!ok){document.getElementById('fallback').style.display='block';mv.style.display='none';
+    st.textContent='model-viewer غير محمّل (الملف vendor/model-viewer.min.js مش موجود).';return;}
+  st.textContent='سياق آمن (HTTPS/localhost): '+(window.isSecureContext?'نعم':'لا — الكاميرا وWebXR مش هيشتغلوا على http عادي')+' · AR متاح؟ '+(mv.canActivateAR?'نعم':'لا (على الجهاز ده)');
+},1500);
+mv.addEventListener('load',()=>{ mv.cameraOrbit='auto auto auto'; mv.cameraTarget='auto auto auto'; mv.fieldOfView='auto'; mv.jumpCameraToGoal(); const d=mv.getDimensions(); document.getElementById('status').textContent+=` · أبعاد محمّلة: ${d.x.toFixed(3)}×${d.y.toFixed(3)}×${d.z.toFixed(3)} م`; });
+</script>
+</body>
+</html>
