@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>بيت تجريبي — واقع معزز</title>
+<title>موديلات تجريبية — واقع معزز</title>
 <style>
   body{font-family:Segoe UI,Tahoma,Arial,sans-serif;margin:0;background:#f4f1ea;color:#222}
   header{padding:12px 16px;background:#1f3a4d;color:#fff}
@@ -24,12 +24,23 @@
   .quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 16px}
   @media print{header,model-viewer,.bar,.quick,#fallback,#info{display:none!important}#qrbox{border:0}}
   #fallback{display:none}
+  body.furn .house{display:none!important}
+  body:not(.furn) #furn{display:none}
+  a{color:#1f3a4d}
+  #pick button{min-width:0}
+  a.btn{color:#fff}
   code{direction:ltr;unicode-bidi:embed;background:#eee;padding:1px 4px;border-radius:4px}
 </style>
 </head>
 <body>
-<header><h1>بيت تجريبي (من بلندر — مش شغل عميل)</h1>
+<header><h1>موديلات تجريبية (مش شغل عميل)</h1>
 <p>اسحب بصباعك تلف حواليه. زرار «شوفه في مكانك» بيفتح الكاميرا لو الموبايل يدعم.</p></header>
+
+<div class="bar" id="pick">
+  <button data-m="house" class="on">🏠 البيت</button>
+  <button data-m="chair">🪑 كرسي</button>
+  <button data-m="sofa">🛋️ كنبة</button>
+</div>
 
 <model-viewer id="mv" src="house_1to50.glb" ios-src="house_1to50.usdz"
   alt="بيت تجريبي ثلاثي الأبعاد" ar ar-modes="webxr scene-viewer quick-look"
@@ -38,12 +49,12 @@
   <button slot="ar-button" id="arbtn">📱 شوفه في مكانك (AR)</button>
 </model-viewer>
 
-<div class="bar">
+<div class="bar house">
   <button id="s50" class="on">1:50 — على الطاولة<small>البيت بطول 17 سم</small></button>
   <button id="s1">1:1 — حجم حقيقي<small>البيت بطول 8.8 متر (محتاج مساحة كبيرة)</small></button>
 </div>
 
-<div class="quick" id="quick">
+<div class="quick house" id="quick">
   <button id="roofbtn" aria-pressed="false">شيل السقف وشوف جوه</button>
   <a class="btn" id="iosq" rel="ar" href="house_1to50.usdz"><img alt="" width="1" height="1" style="display:none">🍎 آيفون: Quick Look مباشر</a>
   <a class="btn" id="svq" href="#">🤖 أندرويد: Scene Viewer (يحتاج HTTPS)</a>
@@ -56,19 +67,27 @@
 </div>
 
 
-<div class="card" id="files"><b>ملفات مباشرة (لو زرار AR ما اشتغلش)</b><br>
+<div class="card house" id="files"><b>ملفات مباشرة (لو زرار AR ما اشتغلش)</b><br>
   آيفون: افتح ملف USDZ فيفتح Quick Look لوحده.<br>
   <a class="btn" href="house_1to50.usdz">USDZ — 1:50</a> <a class="btn" href="house_1to1.usdz">USDZ — 1:1</a><br><br>
   أندرويد/أي عارض 3D: ملف GLB (مفيش AR مباشر من الملف).<br>
   <a class="btn" href="house_1to50.glb">GLB — 1:50</a> <a class="btn" href="house_1to1.glb">GLB — 1:1</a></div>
-<div class="card" id="info"><b>معلومات</b><br>
+<div id="furn">
+  <div class="bar" id="colors"></div>
+  <div class="card"><b>بالحجم الحقيقي</b> — دوس «شوفه في مكانك» ووجّه الموبايل على الأرض.<br>
+    <span id="dims">جاري التحميل…</span><br>
+    <small>المصدر: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets">Khronos glTF Sample Assets</a> — <span id="credit"></span></small></div>
+</div>
+<div class="card house" id="info"><b>معلومات</b><br>
   الأبعاد: عرض 8.9 م × ارتفاع 5.2 م × عمق 7.0 م · 1200 مثلث · 10 خامات · 132 كيلوبايت (فيه إطارات شبابيك وأثاث جوه ومدخنة وسلالم).<br>
   <span id="status">جاري الفحص…</span></div>
 
 <script type="module" src="vendor/model-viewer.min.js"></script>
 <script>
 const mv=document.getElementById('mv');
+let scale='1to50', cur='house';
 function setScale(k){
+  scale=k;
   mv.src=`house_${k}.glb`; mv.setAttribute('ios-src',`house_${k}.usdz`);
   document.getElementById('s50').classList.toggle('on',k==='1to50');
   document.getElementById('s1').classList.toggle('on',k==='1to1');
@@ -92,6 +111,40 @@ function applyRoof(){
 }
 document.getElementById('roofbtn').onclick=()=>{roofOff=!roofOff;applyRoof();};
 mv.addEventListener('load',()=>{roofColor=null;applyRoof();});
+const FURN={
+  chair:{file:'chair.glb',credit:'SheenChair (Wayfair)، ترخيص <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>'},
+  sofa:{file:'sofa.glb',credit:'GlamVelvetSofa © Wayfair، ترخيص <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'}
+};
+const AR_NAMES={'Mango Velvet':'مانجو','Peacock Velvet':'طاووسي','Champagne':'شامبين','Navy':'كحلي','Gray':'رمادي','Black':'أسود','Pale Pink':'بمبي فاتح'};
+function setModel(n){
+  cur=n;
+  document.querySelectorAll('#pick button').forEach(b=>b.classList.toggle('on',b.dataset.m===n));
+  document.body.classList.toggle('furn',n!=='house');
+  document.getElementById('colors').textContent='';
+  mv.variantName=null;
+  mv.alt={house:'بيت تجريبي ثلاثي الأبعاد',chair:'كرسي ثلاثي الأبعاد',sofa:'كنبة ثلاثية الأبعاد'}[n];
+  if(n==='house'){ setScale(scale); return; }
+  mv.removeAttribute('ios-src');
+  mv.setAttribute('ar-scale','fixed');
+  mv.src=FURN[n].file;
+  document.getElementById('dims').textContent='جاري التحميل…';
+  document.getElementById('credit').innerHTML=FURN[n].credit;
+}
+document.querySelectorAll('#pick button').forEach(b=>b.onclick=()=>setModel(b.dataset.m));
+mv.addEventListener('load',()=>{
+  if(cur==='house') return;
+  const d=mv.getDimensions(), cm=v=>Math.round(v*100);
+  document.getElementById('dims').textContent=`المقاس: عرض ${cm(d.x)} × عمق ${cm(d.z)} × ارتفاع ${cm(d.y)} سم`;
+  const box=document.getElementById('colors'); box.textContent='';
+  const vs=mv.availableVariants, first=vs.includes('Navy')?'Navy':vs[0];
+  if(first) mv.variantName=first;
+  vs.forEach(v=>{
+    const b=document.createElement('button'); b.textContent=AR_NAMES[v]||v;
+    if(v===first) b.className='on';
+    b.onclick=()=>{mv.variantName=v; box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};
+    box.appendChild(b);
+  });
+});
 document.getElementById('s50').onclick=()=>setScale('1to50');
 document.getElementById('s1').onclick=()=>setScale('1to1');
 updateSV('1to50');
@@ -102,7 +155,7 @@ setTimeout(()=>{
     st.textContent='model-viewer غير محمّل (الملف vendor/model-viewer.min.js مش موجود).';return;}
   st.textContent='سياق آمن (HTTPS/localhost): '+(window.isSecureContext?'نعم':'لا — الكاميرا وWebXR مش هيشتغلوا على http عادي')+' · AR متاح؟ '+(mv.canActivateAR?'نعم':'لا (على الجهاز ده)');
 },1500);
-mv.addEventListener('load',()=>{ mv.cameraOrbit='auto auto auto'; mv.cameraTarget='auto auto auto'; mv.fieldOfView='auto'; mv.jumpCameraToGoal(); const d=mv.getDimensions(); document.getElementById('status').textContent+=` · أبعاد محمّلة: ${d.x.toFixed(3)}×${d.y.toFixed(3)}×${d.z.toFixed(3)} م`; });
+mv.addEventListener('load',()=>{ mv.cameraOrbit='auto auto auto'; mv.cameraTarget='auto auto auto'; mv.fieldOfView='auto'; mv.jumpCameraToGoal(); if(cur!=='house') return; const d=mv.getDimensions(), st=document.getElementById('status'); st.textContent=st.textContent.split(' · أبعاد محمّلة')[0]+` · أبعاد محمّلة: ${d.x.toFixed(3)}×${d.y.toFixed(3)}×${d.z.toFixed(3)} م`; });
 </script>
 </body>
 </html>
