@@ -120,7 +120,7 @@ const mv=document.getElementById('mv');
 let scale='1to50', cur='house';
 const busy=()=>{const l=document.getElementById('loading'); l.textContent='جاري تحميل الموديل…'; l.hidden=false;};
 function setScale(k){
-  if(mv.getAttribute('src')!==`house_${k}.glb`) busy();
+  if(mv.src!==`house_${k}.glb`) busy();
   scale=k;
   mv.src=`house_${k}.glb`; mv.setAttribute('ios-src',`house_${k}.usdz`);
   document.getElementById('s50').classList.toggle('on',k==='1to50');
@@ -197,6 +197,7 @@ const FURN={
 };
 const AR_NAMES={'Mango Velvet':'مانجو','Peacock Velvet':'طاووسي','Champagne':'شامبين','Navy':'كحلي','Gray':'رمادي','Black':'أسود','Pale Pink':'بمبي فاتح'};
 function setModel(n){
+  if(n===cur) return;
   cur=n;
   document.querySelectorAll('#pick button').forEach(b=>b.classList.toggle('on',b.dataset.m===n));
   document.body.classList.toggle('furn',n!=='house');
@@ -206,9 +207,9 @@ function setModel(n){
   if(n==='house'){ setScale(scale); return; }
   mv.removeAttribute('ios-src');
   mv.setAttribute('ar-placement',FURN[n].place);
-  document.getElementById('surface').textContent=FURN[n].place==='wall'?'الحيطة':'الأرض';
+  document.getElementById('surface').textContent=FURN[n].place==='wall'?'الحيطة':(n==='vase'||n==='abajur')?'الترابيزة':'الأرض';
   document.getElementById('colors').hidden=true;
-  if(mv.getAttribute('src')!==FURN[n].file) busy();
+  if(mv.src!==FURN[n].file) busy();
   mv.src=FURN[n].file;
   document.getElementById('dims').textContent='جاري التحميل…';
   document.getElementById('credit').innerHTML=FURN[n].credit;
@@ -253,7 +254,7 @@ $('dimbtn').onclick=()=>{
   const on=document.body.classList.toggle('dims');
   $('dimbtn').textContent=on?'📏 اخفي المقاسات':'📏 اعرض المقاسات';
   $('dimbtn').classList.toggle('on',on); $('dimbtn').setAttribute('aria-pressed',on);
-  mv.autoRotate=!on; if(on){ mv.resetTurntableRotation(); mv.cameraOrbit='30deg 75deg 135%'; placeDims(); drawLines(); }
+  mv.autoRotate=!on; if(on){ mv.resetTurntableRotation(); mv.cameraOrbit='30deg 75deg 160%'; placeDims(); drawLines(); }
 };
 function resetView(){
   mv.cameraOrbit='auto auto auto'; mv.cameraTarget='auto auto auto'; mv.fieldOfView='auto';
