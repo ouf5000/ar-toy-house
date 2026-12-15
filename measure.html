@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>قياس المسافة بالكاميرا</title>
+<style>
+  body{font-family:Segoe UI,Tahoma,Arial,sans-serif;margin:0;background:#f4f1ea;color:#222;line-height:1.8}
+  header{padding:12px 16px;background:#1f3a4d;color:#fff}
+  header h1{font-size:18px;margin:0}
+  .card{margin:10px 16px;padding:12px;background:#fff;border-radius:10px;font-size:14px}
+  button,a.btn{font:inherit;padding:12px 16px;border:0;border-radius:8px;background:#1f3a4d;color:#fff;text-decoration:none;cursor:pointer;display:inline-block}
+  button:disabled{opacity:.45}
+  #start{background:#2e7d32;font-size:16px}
+  #ar{display:none;position:fixed;inset:0;color:#fff}
+  #ar.live{display:block}
+  #svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;direction:ltr}
+  #svg line{stroke:#ffd54a;stroke-width:3}
+  #svg circle{fill:#ffd54a;stroke:#000;stroke-width:1}
+  #svg text{fill:#fff;stroke:#000;stroke-width:4px;paint-order:stroke;font-size:20px;font-weight:bold;text-anchor:middle;direction:rtl}
+  #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-15px 0 0 -15px;border:2px solid #fff;border-radius:50%;opacity:.5}
+  #cross.hit{border-color:#5cff7a;opacity:1;box-shadow:0 0 0 2px #0008}
+  #msg{position:absolute;top:12px;left:12px;right:12px;background:#000a;border-radius:8px;padding:6px 10px;text-align:center;font-size:14px}
+  #now{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:24px;font-weight:bold;text-shadow:0 0 4px #000,0 0 4px #000}
+  #bar{position:absolute;left:8px;right:8px;bottom:24px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  #bar button{padding:10px 9px;font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><h1>📐 قياس المسافة من الحيطة</h1></header>
+<div class="card">
+  <b>الطريقة:</b><br>
+  ١. دوس «افتح الكاميرا» وحرّك الموبايل ببطء على الأرض لحد ما الدايرة تبقى خضرا.<br>
+  ٢. وجّه الدايرة على مكان التقاء الأرض بالحيطة ودوس «حط نقطة».<br>
+  ٣. وجّهها على طرف الكنبة أو الكرسي من تحت ودوس «حط نقطة» تاني، فتظهر المسافة.<br>
+  <small>القياس تقريبي، وفي المقاسات المهمة استخدم المتر. الحيطة البيضا السادة صعب على الكاميرا تشوفها، عشان كده قيس من على الأرض.</small>
+</div>
+<div class="card">
+  <button id="start" disabled>📷 افتح الكاميرا</button>
+  <a class="btn" href="./">رجوع للموديلات</a>
+  <div id="status">بنشوف الموبايل يدعم القياس ولا لأ…</div>
+</div>
+<div id="ar">
+  <svg id="svg"></svg>
+  <div id="cross"></div>
+  <div id="msg"></div>
+  <div id="now"></div>
+  <div id="bar"><button id="add" disabled>➕ حط نقطة</button><button id="undo">↶ تراجع</button><button id="clear">↺ من الأول</button><button id="exit">✕ قفل</button></div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const NO='الموبايل أو المتصفح ده ما بيدعمش القياس من الصفحة. على الآيفون استخدم تطبيق «القياس» (Measure) اللي جاي مع الموبايل. على أندرويد افتح الرابط في كروم واتأكد إن «خدمات Google Play للواقع المعزز» متسطبة.';
+let session=null, hit=null, pts=[];
+const status=t=>$('status').textContent=t;
+const fmt=m=>m>=1?`${m.toFixed(2)} م`:`${Math.round(m*100)} سم`;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+
+(async()=>{
+  let ok=false;
+  try{ ok=!!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); }catch(e){}
+  $('start').disabled=!ok;
+  status(ok?'الموبايل يدعم القياس.':NO);
+})();
+
+// world point -> screen pixels (null when behind the camera); matrices are column-major
+function project(p,view){
+  const mul=(m,v)=>[0,1,2,3].map(r=>m[r]*v[0]+m[r+4]*v[1]+m[r+8]*v[2]+m[r+12]*v[3]);
+  const c=mul(view.projectionMatrix,mul(view.transform.inverse.matrix,[p.x,p.y,p.z,1]));
+  if(c[3]<=0) return null;
+  return {x:(c[0]/c[3]+1)/2*innerWidth, y:(1-c[1]/c[3])/2*innerHeight};
+}
+function el(tag,attrs,text){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(text) e.textContent=text;
+  $('svg').appendChild(e);
+}
+function draw(view){
+  $('svg').textContent='';
+  const labels=[];
+  for(let i=0;i<pts.length;i+=2){
+    const a=pts[i], b=pts[i+1]||hit, pa=project(a,view), pb=b&&project(b,view);
+    if(pa&&pb){
+      el('line',{x1:pa.x,y1:pa.y,x2:pb.x,y2:pb.y});
+      if(pts[i+1]){
+        const x=(pa.x+pb.x)/2; let y=(pa.y+pb.y)/2-10;
+        while(labels.some(l=>Math.abs(l.x-x)<80&&Math.abs(l.y-y)<26)) y-=26;   // keep numbers apart
+        labels.push({x,y}); el('text',{x,y},fmt(dist(a,b)));
+      }
+    }
+    if(pa) el('circle',{cx:pa.x,cy:pa.y,r:7});
+    if(pts[i+1]&&pb) el('circle',{cx:pb.x,cy:pb.y,r:7});
+  }
+  const open=pts.length%2===1;
+  $('now').textContent=open&&hit?fmt(dist(pts[pts.length-1],hit)):'';
+  $('cross').classList.toggle('hit',!!hit);
+  $('add').disabled=!hit;
+  $('msg').textContent=!hit?'حرّك الموبايل ببطء ووجّهه على الأرض':open?'وجّه على الطرف التاني ودوس «حط نقطة»':'وجّه على أول نقطة ودوس «حط نقطة»';
+}
+function reset(){ pts=[]; $('svg').textContent=''; $('now').textContent=''; }
+
+$('add').onclick=()=>{ if(hit) pts.push({x:hit.x,y:hit.y,z:hit.z}); };
+$('clear').onclick=reset;
+$('undo').onclick=()=>pts.pop();
+$('exit').onclick=()=>session&&session.end();
+
+$('start').onclick=async()=>{
+  $('start').disabled=true; status('بنفتح الكاميرا…');
+  try{
+    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local','hit-test','dom-overlay'],domOverlay:{root:$('ar')}});
+    session.addEventListener('end',()=>{ session=null; hit=null; $('ar').classList.remove('live'); $('start').disabled=false; status('اتقفلت الكاميرا.'); });
+    reset(); hit=null; $('ar').classList.add('live'); $('add').disabled=true; $('msg').textContent='حرّك الموبايل ببطء ووجّهه على الأرض';
+    const gl=document.createElement('canvas').getContext('webgl',{xrCompatible:true});
+    await gl.makeXRCompatible();
+    session.updateRenderState({baseLayer:new XRWebGLLayer(session,gl)});
+    const space=await session.requestReferenceSpace('local');
+    const viewer=await session.requestReferenceSpace('viewer');
+    const source=await session.requestHitTestSource({space:viewer});
+    const loop=(t,frame)=>{
+      session.requestAnimationFrame(loop);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,session.renderState.baseLayer.framebuffer);
+      gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+      const pose=frame.getViewerPose(space);
+      const found=frame.getHitTestResults(source)[0], at=found&&found.getPose(space);
+      hit=at?at.transform.position:null;
+      if(pose) draw(pose.views[0]);
+    };
+    session.requestAnimationFrame(loop);
+  }catch(e){
+    if(session) session.end().catch(()=>{});
+    $('ar').classList.remove('live'); $('start').disabled=false;
+    setTimeout(()=>status('الكاميرا ما فتحتش: '+(e.message||e.name)),100);
+  }
+};
+</script>
+</body>
+</html>

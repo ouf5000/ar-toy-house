@@ -42,6 +42,9 @@
   #arbtn{margin:10px}
   #loading{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;color:#1f3a4d;pointer-events:none}
   a.btn{color:#fff}
+  #arpanel{display:none;position:absolute;left:8px;right:8px;bottom:24px;gap:6px;flex-wrap:wrap;justify-content:center;direction:rtl;pointer-events:none}
+  #arpanel button{pointer-events:auto;box-shadow:0 1px 6px #0006;padding:6px 9px;font-size:13px}
+  model-viewer[ar-status="session-started"] #arpanel,model-viewer[ar-status="object-placed"] #arpanel{display:flex}
   code{direction:ltr;unicode-bidi:embed;background:#eee;padding:1px 4px;border-radius:4px}
 </style>
 </head>
@@ -70,12 +73,14 @@
   <button class="dot" slot="hotspot-p0" data-position="0 0 0"></button><button class="dot" slot="hotspot-p1" data-position="0 0 0"></button>
   <button class="dot" slot="hotspot-p2" data-position="0 0 0"></button><button class="dot" slot="hotspot-p3" data-position="0 0 0"></button>
   <button class="dim" slot="hotspot-w" data-position="0 0 0"></button><button class="dim" slot="hotspot-h" data-position="0 0 0"></button><button class="dim" slot="hotspot-d" data-position="0 0 0"></button>
+  <div id="arpanel"></div>
   <button slot="ar-button" id="arbtn">📱 شوفه في مكانك (AR)</button>
 </model-viewer>
 
 <div class="bar" id="tools">
   <button id="dimbtn" aria-pressed="false">📏 اعرض المقاسات</button>
   <button id="resetbtn">↺ رجّع الوضع الأصلي</button>
+  <a class="btn" href="measure.html">📐 قيس المسافة من الحيطة</a>
 </div>
 
 <div class="bar house">
@@ -105,7 +110,8 @@
   <div class="bar" id="colors"></div>
   <div class="card"><b>بالحجم الحقيقي</b> — دوس «شوفه في مكانك» ووجّه الموبايل على <span id="surface">الأرض</span>.<br>
     <span id="dims">جاري التحميل…</span><br>
-    <small>على أندرويد ممكن الكاميرا تعرض اللون الأساسي مش اللي اخترته.</small><br>
+    <small>على أندرويد بتغيّر اللون من الأزرار اللي جوه الكاميرا نفسها. لو الأزرار ما ظهرتش، الكاميرا ممكن تعرض اللون الأساسي.</small><br>
+    <small>على الآيفون اختار اللون الأول وبعدين افتح الكاميرا.</small><br>
     <small>المصدر: Khronos glTF Sample Assets — <span id="credit"></span></small></div>
 </div>
 <div class="card house" id="info"><b>معلومات</b><br>
@@ -242,7 +248,7 @@ function placeDims(){
 function drawLines(){
   if(!document.body.classList.contains('dims')) return;
   const p=['p0','p1','p2','p3'].map(n=>mv.queryHotspot&&mv.queryHotspot('hotspot-'+n));
-  const ar=mv.getAttribute('ar-status')==='session-started';
+  const ar=['session-started','object-placed'].includes(mv.getAttribute('ar-status'));
   $('lines').style.visibility=ar?'hidden':'';
   if(p.every(Boolean)) $('lines').querySelectorAll('line').forEach((l,i)=>{
     const a=p[[0,1,1][i]].canvasPosition, b=p[[1,2,3][i]].canvasPosition;
@@ -270,6 +276,15 @@ mv.addEventListener('error',e=>{ if(e.detail&&e.detail.type==='loadfailure'){ $(
 document.getElementById('s50').onclick=()=>setScale('1to50');
 document.getElementById('s1').onclick=()=>setScale('1to1');
 updateSV('1to50');
+function fillAr(){
+  const panel=$('arpanel'); panel.textContent='';
+  const add=(text,on,act)=>{const b=document.createElement('button'); b.textContent=text; if(on) b.className='on';
+    b.onclick=()=>{act(); fillAr();}; panel.appendChild(b);};
+  if(cur==='house') add(roofOff?'رجّع السقف':'شيل السقف',false,()=>$('roofbtn').click());
+  else $('colors').querySelectorAll('button').forEach(o=>add(o.textContent,o.classList.contains('on'),()=>o.click()));
+  add($('dimbtn').textContent,document.body.classList.contains('dims'),()=>$('dimbtn').click());
+}
+mv.addEventListener('ar-status',e=>{ if(e.detail.status==='session-started') fillAr(); });
 setTimeout(()=>{
   const ok=!!customElements.get('model-viewer');
   const st=document.getElementById('status');
